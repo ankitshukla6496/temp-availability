@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Temp Availability</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #f0f2f5;
+    min-height: 100vh;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 20px;
+  }
+  .card {
+    background: #fff;
+    border-radius: 16px;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+    padding: 28px 24px;
+    width: 100%;
+    max-width: 420px;
+  }
+  h1 { font-size: 20px; font-weight: 700; color: #1a1a2e; }
+  .subtitle { font-size: 13px; color: #6b7280; margin-top: 2px; margin-bottom: 20px; }
+
+  .vendor-input {
+    width: 100%;
+    padding: 10px 14px;
+    border: 1.5px solid #d1d5db;
+    border-radius: 8px;
+    font-size: 14px;
+    outline: none;
+    margin-bottom: 10px;
+    transition: border-color 0.2s;
+  }
+  .vendor-input:focus { border-color: #6366f1; }
+
+  .section-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: #9ca3af;
+    margin-bottom: 8px;
+    margin-top: 18px;
+  }
+
+  /* Presets */
+  .presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 4px;
+  }
+  .preset {
+    padding: 7px 14px;
+    border-radius: 20px;
+    border: 1.5px solid #e5e7eb;
+    background: #fff;
+    font-size: 13px;
+    font-weight: 500;
+    color: #374151;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .preset:hover { border-color: #6366f1; color: #6366f1; }
+  .preset.active {
+    background: #6366f1;
+    border-color: #6366f1;
+    color: #fff;
+  }
+
+  /* Date Chips */
+  .dates {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 4px 0 8px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .dates::-webkit-scrollbar { display: none; }
+  .date-chip {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 8px 4px 10px;
+    border-radius: 12px;
+    border: 1.5px solid #e5e7eb;
+    background: #fff;
+    cursor: pointer;
+    transition: all 0.15s;
+    user-select: none;
+  }
+  .date-chip:hover { border-color: #6366f1; }
+  .date-chip.selected {
+    background: #6366f1;
+    border-color: #6366f1;
+  }
+  .date-chip.selected .date-day,
+  .date-chip.selected .date-num { color: #fff; }
+  .date-chip.selected .date-day { opacity: 0.85; }
+  .date-day {
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: #9ca3af;
+    letter-spacing: 0.3px;
+  }
+  .date-num {
+    font-size: 18px;
+    font-weight: 700;
+    color: #1a1a2e;
+    line-height: 1.2;
+  }
+  .date-month {
+    font-size: 9px;
+    color: #9ca3af;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+  }
+  .date-chip.selected .date-month { color: rgba(255,255,255,0.7); }
+
+  /* Selected days detail */
+  .day-details {
+    margin-top: 4px;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    border: 1.5px solid #e5e7eb;
+    border-radius: 12px;
+    overflow: hidden;
+    transition: all 0.2s;
+  }
+  .day-details:empty {
+    border: none;
+  }
+  .day-detail {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    background: #fff;
+    border-top: 1px solid #f3f4f6;
+    animation: fadeSlide 0.2s ease;
+  }
+  .day-detail:first-child { border-top: none; }
+  @keyframes fadeSlide {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .dd-day {
+    font-size: 13px;
+    font-weight: 700;
+    color: #1a1a2e;
+    min-width: 40px;
+  }
+  .dd-slots {
+    flex: 1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    align-items: center;
+  }
+  .dd-slot {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    background: #f3f4f6;
+    border-radius: 6px;
+    padding: 4px 8px;
+  }
+  .dd-slot input[type="time"] {
+    border: none;
+    background: transparent;
+    font-size: 13px;
+    font-family: inherit;
+    font-weight: 500;
+    color: #374151;
+    outline: none;
+    width: 80px;
+    text-align: center;
+  }
+  .dd-slot-dash { color: #9ca3af; font-size: 12px; }
+  .dd-add {
+    background: none;
+    border: none;
+    color: #6366f1;
+    font-size: 18px;
+    font-weight: 700;
+    cursor: pointer;
+    padding: 0 4px;
+    line-height: 1;
+    opacity: 0.7;
+    transition: opacity 0.15s;
+  }
+  .dd-add:hover { opacity: 1; }
+  .dd-slot-remove {
+    background: none;
+    border: none;
+    color: #ef4444;
+    font-size: 14px;
+    cursor: pointer;
+    padding: 0 2px;
+    line-height: 1;
+    font-weight: 700;
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+  .dd-slot:hover .dd-slot-remove { opacity: 0.7; }
+  .dd-slot-remove:hover { opacity: 1 !important; }
+  .dd-remove {
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 4px;
+    opacity: 0.4;
+    transition: opacity 0.15s;
+    font-size: 16px;
+    color: #6b7280;
+  }
+  .dd-remove:hover { opacity: 1; color: #ef4444; }
+
+  /* Empty state */
+  .empty-state {
+    text-align: center;
+    padding: 28px 16px;
+    color: #9ca3af;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .empty-state span {
+    display: block;
+    font-size: 28px;
+    margin-bottom: 6px;
+  }
+
+  /* Actions */
+  .actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 20px;
+  }
+  .btn {
+    flex: 1;
+    padding: 12px 16px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+    text-align: center;
+  }
+  .btn-ghost { background: #f3f4f6; color: #374151; }
+  .btn-ghost:hover { background: #e5e7eb; }
+  .btn-primary { background: #6366f1; color: #fff; }
+  .btn-primary:hover { background: #4f46e5; }
+
+  /* Count badge */
+  .count-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #6366f1;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    margin-left: 6px;
+    vertical-align: middle;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: #1a1a2e;
+    color: #fff;
+    padding: 12px 24px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 500;
+    opacity: 0;
+    transition: all 0.3s ease;
+    z-index: 10;
+    white-space: nowrap;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <h1>Control your orders for next week</h1>
+  <p class="subtitle">Pick your days, set your hours — takes 10 seconds!</p>
+
+  <input class="vendor-input" type="text" id="vendorName" placeholder="Vendor name">
+
+  <div class="section-label">Quick pick</div>
+  <div class="presets" id="presets"></div>
+
+  <div class="section-label">Tap available dates <span class="count-badge" id="countBadge">0</span></div>
+  <div class="dates" id="dateStrip"></div>
+
+  <div class="section-label">Time slots</div>
+  <div class="day-details" id="dayDetails"></div>
+
+  <div class="actions">
+    <button class="btn btn-ghost" onclick="resetAll()">Reset</button>
+    <button class="btn btn-primary" onclick="save()">Confirm Availability</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const PRESETS = [
+  { label: 'All week 9–6', apply: () => selectPreset('all', '09:00', '18:00') },
+  { label: 'Weekdays', apply: () => selectPreset('weekdays', '09:00', '18:00') },
+  { label: 'Weekends', apply: () => selectPreset('weekends', '09:00', '18:00') },
+  { label: 'Mornings 9–1', apply: () => selectPreset('all', '09:00', '13:00') },
+  { label: 'Afternoons 1–6', apply: () => selectPreset('all', '13:00', '18:00') },
+];
+
+const DAY_NAMES = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const MONTH_NAMES = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+let dates = [];
+let state = {};
+let activePreset = -1;
+
+function initDates() {
+  const today = new Date();
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(today);
+    d.setDate(today.getDate() + i);
+    dates.push(d);
+    const key = dateKey(d);
+    state[key] = { selected: false, slots: [{ from: '09:00', to: '18:00' }] };
+  }
+}
+
+function dateKey(d) {
+  return d.toISOString().split('T')[0];
+}
+
+function isWeekend(d) {
+  return d.getDay() === 0 || d.getDay() === 6;
+}
+
+function renderPresets() {
+  const el = document.getElementById('presets');
+  el.innerHTML = PRESETS.map((p, i) =>
+    `<div class="preset ${activePreset === i ? 'active' : ''}" onclick="PRESETS[${i}].apply(); setActivePreset(${i})">${p.label}</div>`
+  ).join('');
+}
+
+function setActivePreset(i) {
+  activePreset = i;
+  renderPresets();
+}
+
+function selectPreset(type, from, to) {
+  dates.forEach(d => {
+    const key = dateKey(d);
+    const weekend = isWeekend(d);
+    if (type === 'all' ||
+        (type === 'weekdays' && !weekend) ||
+        (type === 'weekends' && weekend)) {
+      state[key].selected = true;
+      state[key].slots = [{ from, to }];
+    } else {
+      state[key].selected = false;
+      state[key].slots = [{ from: '09:00', to: '18:00' }];
+    }
+  });
+  renderDates();
+  renderDetails();
+}
+
+function renderDates() {
+  const el = document.getElementById('dateStrip');
+  el.innerHTML = dates.map(d => {
+    const key = dateKey(d);
+    const sel = state[key].selected;
+    return `<div class="date-chip ${sel ? 'selected' : ''}" onclick="toggleDate('${key}')">
+      <span class="date-day">${DAY_NAMES[d.getDay()]}</span>
+      <span class="date-num">${d.getDate()}</span>
+      <span class="date-month">${MONTH_NAMES[d.getMonth()]}</span>
+    </div>`;
+  }).join('');
+
+  const count = Object.values(state).filter(s => s.selected).length;
+  document.getElementById('countBadge').textContent = count;
+}
+
+function toggleDate(key) {
+  state[key].selected = !state[key].selected;
+  activePreset = -1;
+  renderPresets();
+  renderDates();
+  renderDetails();
+}
+
+function renderDetails() {
+  const el = document.getElementById('dayDetails');
+  const selectedDates = dates.filter(d => state[dateKey(d)].selected);
+
+  if (selectedDates.length === 0) {
+    el.innerHTML = `<div class="empty-state"><span>&#8593;</span>Tap dates above to mark availability</div>`;
+    return;
+  }
+
+  el.innerHTML = selectedDates.map(d => {
+    const key = dateKey(d);
+    const s = state[key];
+    const dayLabel = DAY_NAMES[d.getDay()] + ' ' + d.getDate();
+
+    const slotsHtml = s.slots.map((slot, si) =>
+      `<div class="dd-slot">
+        <input type="time" value="${slot.from}" onchange="updateSlot('${key}',${si},'from',this.value)">
+        <span class="dd-slot-dash">–</span>
+        <input type="time" value="${slot.to}" onchange="updateSlot('${key}',${si},'to',this.value)">
+        ${s.slots.length > 1 ? `<button class="dd-slot-remove" onclick="removeSlot('${key}',${si})">&times;</button>` : ''}
+      </div>`
+    ).join('');
+
+    return `<div class="day-detail">
+      <div class="dd-day">${dayLabel}</div>
+      <div class="dd-slots">
+        ${slotsHtml}
+        <button class="dd-add" onclick="addSlot('${key}')" title="Add slot">+</button>
+      </div>
+      <button class="dd-remove" onclick="removeDate('${key}')" title="Remove day">&times;</button>
+    </div>`;
+  }).join('');
+}
+
+function updateSlot(key, si, field, value) {
+  state[key].slots[si][field] = value;
+}
+
+function addSlot(key) {
+  const last = state[key].slots[state[key].slots.length - 1];
+  state[key].slots.push({ from: last.to, to: '18:00' });
+  renderDetails();
+}
+
+function removeSlot(key, si) {
+  state[key].slots.splice(si, 1);
+  renderDetails();
+}
+
+function removeDate(key) {
+  state[key].selected = false;
+  activePreset = -1;
+  renderPresets();
+  renderDates();
+  renderDetails();
+}
+
+function resetAll() {
+  Object.keys(state).forEach(k => {
+    state[k].selected = false;
+    state[k].slots = [{ from: '09:00', to: '18:00' }];
+  });
+  activePreset = -1;
+  document.getElementById('vendorName').value = '';
+  renderPresets();
+  renderDates();
+  renderDetails();
+}
+
+function save() {
+  const name = document.getElementById('vendorName').value.trim();
+  if (!name) {
+    showToast('Enter vendor name', true);
+    document.getElementById('vendorName').focus();
+    return;
+  }
+
+  const availability = dates
+    .filter(d => state[dateKey(d)].selected)
+    .map(d => {
+      const key = dateKey(d);
+      return {
+        date: key,
+        day: DAY_NAMES[d.getDay()],
+        slots: state[key].slots
+      };
+    });
+
+  if (availability.length === 0) {
+    showToast('Select at least one date', true);
+    return;
+  }
+
+  const data = { vendor: name, availability };
+  console.log('Saved:', JSON.stringify(data, null, 2));
+  showToast(`Saved ${availability.length} day${availability.length > 1 ? 's' : ''} for ${name}`);
+}
+
+function showToast(msg, isError) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.background = isError ? '#ef4444' : '#1a1a2e';
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+initDates();
+renderPresets();
+renderDates();
+renderDetails();
+</script>
+</body>
+</html>
